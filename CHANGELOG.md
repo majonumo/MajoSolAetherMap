@@ -26,6 +26,8 @@ All notable changes to Majo & Sol Aether Map are documented here.
 - Fixed the experimental workflow's cross-environment DLL comparison: the validated
   Actions build now produces `latest.zip`, checksums, repository metadata and
   commit/build provenance together, with loop prevention and protected-file guards.
+- Pinned the experimental runner to .NET SDK 10.0.404 after provenance exposed
+  that the former `10.0.x` request had resolved to 10.0.405 instead of the local SDK.
 - Kept the classic renderer, saved configuration, dependencies, distribution
   metadata and release automation unchanged.
 

@@ -32,9 +32,17 @@ jobs:
       - name: Install .NET 10
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.404
           cache: true
           cache-dependency-path: src/MajoSolAetherMap/packages.lock.json
+
+      - name: Verify pinned .NET SDK
+        shell: pwsh
+        run: |
+          $sdkVersion = dotnet --version
+          if ($sdkVersion -ne '10.0.404') {
+            throw "Expected .NET SDK 10.0.404, found $sdkVersion."
+          }
 
       - name: Download Dalamud
         shell: pwsh
@@ -146,7 +154,7 @@ jobs:
           $provenance = [ordered]@{
             sourceCommit           = $env:GITHUB_SHA
             sourceRef              = $env:GITHUB_REF
-            dotnetSdk              = (dotnet --version)
+            dotnetSdk              = '10.0.404'
             runnerImage            = 'windows-2022'
             dalamudPackageSha256   = $env:DALAMUD_PACKAGE_SHA256
             dalamudAssemblyVersion = $env:DALAMUD_ASSEMBLY_VERSION
