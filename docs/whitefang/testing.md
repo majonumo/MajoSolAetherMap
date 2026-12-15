@@ -1,5 +1,37 @@
 # Whitefang — estrategia de pruebas
 
+## Auditoría de accesos de 0.1.1.0
+
+Se compararon las distribuciones 21db085 y 1d3c717. La DLL instalada de
+0.1.1.0 coincide en SHA-256 con la publicada. Plugin.cs y SettingsWindow.cs
+eran idénticos en ambas versiones. En las dos, OpenConfigUi de Dalamud y
+la ventana Classic de la instancia abrían ajustes. Whitefang carecía de
+acceso directo a ajustes y al selector de motor. No se encontró evidencia
+de una eliminación deliberada. El panel de detalles pasó a estar plegado
+al abrir, ocultando el diagnóstico incluso con Debug Mode activo.
+
+La corrección de 0.1.1.1 conecta sólo la identidad experimental con su propia
+ventana de ajustes y TrySelectMapEngine. El cambio manual y el fallback
+abren el Classic integrado en Whitefang. Ninguno carga el plugin estable,
+activa su overlay ni modifica sus preferencias. La única intervención en
+Plugin.cs consiste en conectar esos dos accesos después de construir las ventanas.
+
+En el piloto la cuadrícula es opcional. Si falta cobertura de puntos se
+dibuja la referencia automáticamente. HasVerifiedVectorCoverage indica que
+hay elementos en la lista, no que existan polígonos de terreno. La fuente
+actual genera exclusivamente puntos y etiquetas. Véase cartography-engine.md.
+
+Validación manual pendiente de 0.1.1.1:
+
+1. Con detalles plegados, abrir ajustes desde Whitefang. Probar ancho mínimo,
+   etiquetas largas y japonés. Verificar que el control Debug y el de ajustes
+   reflejan el mismo valor después de cerrar y reabrir la ventana.
+2. Comprobar FPS, ms y prueba de fallback sin desplegar detalles. Usar el
+   retorno manual y comprobar que /whitefang sigue controlando su propia
+   ventana. Comparar /aethermap y la configuración estable antes y después.
+3. Repetir la secuencia de diagnóstico 1B.1 de abajo. Distinguir el retorno
+   por selección del usuario del retorno por excepción de diagnóstico.
+
 ## HOTFIX 1B.1 · recuperación del dibujo
 
 El propietario recuperó la interfaz al recargar el plugin. El registro local del

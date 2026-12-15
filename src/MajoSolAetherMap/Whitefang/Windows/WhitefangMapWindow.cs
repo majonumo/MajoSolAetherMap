@@ -30,6 +30,14 @@ public sealed class WhitefangMapWindow : Window, IDisposable
     private double drawMilliseconds;
     private bool details;
     private bool centeredOnce;
+    private Action? openSettings;
+    private Action? returnClassic;
+
+    internal void BindExperimentalControls(Action openSettings, Action returnClassic)
+    {
+        this.openSettings = openSettings;
+        this.returnClassic = returnClassic;
+    }
 
     public WhitefangMapWindow(
         Configuration configuration,
@@ -104,6 +112,8 @@ public sealed class WhitefangMapWindow : Window, IDisposable
     private void DrawCore()
     {
         RefreshState();
+        if (openSettings != null && returnClassic != null && DrawExperimentalControls(openSettings, returnClassic))
+            return;
         DrawToolbar();
         ImGui.Spacing();
 
@@ -155,6 +165,49 @@ public sealed class WhitefangMapWindow : Window, IDisposable
             viewport.CenterOn(player.MapPosition);
             centeredOnce = true;
         }
+    }
+
+    private bool DrawExperimentalControls(Action showSettings, Action selectClassic)
+    {
+        if (ImGui.SmallButton($"{T(UiText.Settings)}##WhitefangSettings"))
+            showSettings();
+
+        var debugLabel = T(UiText.DebugMode);
+        ContinueRowIfFits(debugLabel, ImGui.GetFrameHeight());
+        var debug = configuration.DebugMode;
+        if (ImGui.Checkbox($"{debugLabel}##WhitefangDebug", ref debug))
+        {
+            configuration.DebugMode = debug;
+            configuration.Save();
+        }
+
+        var classicLabel = T(UiText.ReturnClassic);
+        ContinueRowIfFits(classicLabel);
+        if (ImGui.SmallButton($"{classicLabel}##WhitefangClassic"))
+        {
+            selectClassic();
+            return true;
+        }
+
+        if (debug)
+            DrawDiagnostics();
+        return false;
+    }
+
+    private static void ContinueRowIfFits(string label, float extraWidth = 0f)
+    {
+        var style = ImGui.GetStyle();
+        var width = ImGui.CalcTextSize(label).X + extraWidth + 2 * style.FramePadding.X + style.ItemSpacing.X;
+        if (ImGui.GetItemRectMax().X + width <= ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X)
+            ImGui.SameLine();
+    }
+
+    private void DrawDiagnostics()
+    {
+        ImGui.TextDisabled($"Whitefang · {drawMilliseconds:F3} ms · {ImGui.GetIO().Framerate:F0} FPS");
+        ContinueRowIfFits(T(UiText.TestFallback));
+        if (ImGui.Button($"{T(UiText.TestFallback)}##WhitefangFallbackTest"))
+            throw new WhitefangFallbackDiagnosticException();
     }
 
     private void DrawToolbar()
@@ -345,12 +398,10 @@ public sealed class WhitefangMapWindow : Window, IDisposable
                     ImGui.TextDisabled($"X {point.Position.X:0.0} · Y {point.Position.Y:0.0}");
                 ImGui.TextDisabled($"{T(UiText.DataSourceLocal)}: {selectedFeature.Provenance}");
             }
-            if (configuration.DebugMode)
+            if (configuration.DebugMode && openSettings == null)
             {
                 ImGui.Spacing();
-                ImGui.TextDisabled($"Whitefang · {drawMilliseconds:F3} ms · {ImGui.GetIO().Framerate:F0} FPS");
-                if (ImGui.Button($"{T(UiText.TestFallback)}##WhitefangFallbackTest"))
-                    throw new WhitefangFallbackDiagnosticException();
+                DrawDiagnostics();
             }
         }
         finally

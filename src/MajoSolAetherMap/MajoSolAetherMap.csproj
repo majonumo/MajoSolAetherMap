@@ -18,7 +18,7 @@
     <FeedbackMessage>Please include the zone, map and steps to reproduce.</FeedbackMessage>
   </PropertyGroup>
   <PropertyGroup Condition="'$(WhitefangExperimental)' == 'true'">
-    <Version>0.1.1.0</Version>
+    <Version>0.1.1.1</Version>
     <AssemblyName>MajoSolAetherMapWhitefang</AssemblyName>
     <Name>Majo &amp; Sol Aether Map — Whitefang GPS</Name>
     <Punchline>Experimental independent map and GPS shell for Eorzea.</Punchline>

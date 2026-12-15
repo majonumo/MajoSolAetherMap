@@ -4,6 +4,9 @@ All notable changes to Majo & Sol Aether Map are documented here.
 
 ## [Unreleased]
 
+- Whitefang 0.1.1.1 exposes the experimental instance's settings, debug controls and return to
+  its built-in Classic window even when Whitefang details are collapsed.
+
 - Whitefang resets its map context after a draw exception and retries once on
   the next frame. Reopening after a Classic fallback reactivates drawing
   without reloading the plugin.

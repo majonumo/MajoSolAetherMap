@@ -126,7 +126,13 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.AddWindow(settingsWindow);
         windowSystem.AddWindow(aboutWindow);
         if (whitefangController is not null)
+        {
+            if (isExperimental)
+                whitefangController.Window.BindExperimentalControls(
+                    () => settingsWindow.IsOpen = true,
+                    () => TrySelectMapEngine(MapEngineMode.Classic));
             windowSystem.AddWindow(whitefangController.Window);
+        }
 
         CommandManager.AddHandler(commandName, new CommandInfo(OnCommand)
         {
