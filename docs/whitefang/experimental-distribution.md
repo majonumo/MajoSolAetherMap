@@ -30,7 +30,9 @@ El manifiesto apunta exclusivamente a `distribution/whitefang/latest.zip` en la 
 
 ## Actualización
 
-Cada actualización requiere aumentar la versión experimental, limpiar el output Release, compilar con `WhitefangExperimental=true`, validar el ZIP, reemplazar únicamente `distribution/whitefang/latest.zip`, regenerar `repo.json`, hacer commit y subir la rama experimental. Dalamud compara la versión del manifiesto experimental sin relacionarla con `0.7.x`.
+Cada actualización de código requiere aumentar la versión experimental y subir el commit fuente a `feature/whitefang-eorzea-gps`. GitHub Actions es la única fuente oficial del paquete: compila una vez, valida ese resultado, copia exactamente ese ZIP a `distribution/whitefang/latest.zip`, genera `SHA256SUMS.txt` y `repo.json`, y publica esos archivos en un commit automático de la misma rama. No se deben confirmar paquetes generados localmente.
+
+`SOURCE_COMMIT.txt` identifica el commit fuente exacto y `BUILD_PROVENANCE.json` registra SDK, versión y hashes de Dalamud, ZIP, DLL y arte. Los cambios automáticos de distribución están excluidos del disparador y el commit usa `[skip ci]`, evitando bucles. El job sólo puede confirmar los cinco archivos generados bajo `distribution/whitefang`; cualquier otro cambio detiene la publicación.
 
 Stable y Whitefang no deben empaquetarse consecutivamente sobre el mismo directorio Release sin limpieza intermedia: DalamudPackager puede incorporar el ZIP previo de forma recursiva. El workflow valida y elimina únicamente ese output dentro del workspace antes de compilar la identidad experimental.
 
@@ -38,9 +40,11 @@ Stable y Whitefang no deben empaquetarse consecutivamente sobre el mismo directo
 
 Deshabilitar o desinstalar `MajoSolAetherMapWhitefang` desde `/xlplugins`. Stable permanece instalado con identidad, comando, configuración y repositorio propios. Para volver a probar Whitefang, reinstalarlo desde el mismo repositorio experimental.
 
-## Automatización evaluada
+## Reproducibilidad y automatización
 
-`.github/workflows/whitefang-experimental.yml` compila y valida la rama, ejecuta checks y publica un artifact temporal de Actions. Tiene `contents: read` y no crea tags ni releases. GitHub Releases con tags `whitefang-v*` es una alternativa futura para no versionar ZIPs en Git, pero no debe activarse sin autorización humana explícita para crear el primer tag/release experimental.
+El fallo original comparaba byte a byte el DLL confirmado, compilado localmente, con otro DLL recién producido en Actions. Aunque ambos paquetes tenían identidad, versión, estructura e integridad válidas, esa comparación cruzaba entornos. `global.json` fija .NET SDK `10.0.404` y NuGet restaura en modo locked, pero Dalamud procede de `dalamud-distrib/latest.zip`, una entrada externa mutable que no forma parte de `packages.lock.json`. Las rutas, metadatos de CI y revisión fuente también pueden afectar los bytes del ensamblado.
+
+El workflow conserva la igualdad byte a byte en el límite correcto: compara el DLL y el ZIP publicados con los de la misma compilación validada. Compila con `ContinuousIntegrationBuild`, `Deterministic` y `SourceRevisionId`; además registra el hash exacto del paquete y ensamblado Dalamud consumidos. Tiene permiso `contents: write` limitado por rama, no crea tags ni releases y no toca el canal Stable. GitHub Releases con tags `whitefang-v*` sigue siendo una alternativa futura que requiere autorización humana explícita.
 
 ## Validación de la primera distribución
 

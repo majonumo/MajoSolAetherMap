@@ -22,7 +22,10 @@ All notable changes to Majo & Sol Aether Map are documented here.
   localization, viewport transforms, vector models, fallback and disposal.
 - Added an isolated `MajoSolAetherMapWhitefang` distribution identity, `/whitefang`
   command, namespaced windows/configuration, branch-hosted Dalamud repository and
-  read-only validation workflow without changing the stable channel.
+  CI-owned validation and publication workflow without changing the stable channel.
+- Fixed the experimental workflow's cross-environment DLL comparison: the validated
+  Actions build now produces `latest.zip`, checksums, repository metadata and
+  commit/build provenance together, with loop prevention and protected-file guards.
 - Kept the classic renderer, saved configuration, dependencies, distribution
   metadata and release automation unchanged.
 

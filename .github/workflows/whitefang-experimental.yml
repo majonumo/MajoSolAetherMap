@@ -3,18 +3,31 @@ name: Whitefang Experimental
 on:
   push:
     branches: [feature/whitefang-eorzea-gps]
+    paths-ignore:
+      - distribution/whitefang/latest.zip
+      - distribution/whitefang/SHA256SUMS.txt
+      - distribution/whitefang/repo.json
+      - distribution/whitefang/SOURCE_COMMIT.txt
+      - distribution/whitefang/BUILD_PROVENANCE.json
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: whitefang-experimental-distribution
+  cancel-in-progress: true
 
 jobs:
-  validate-experimental-channel:
+  validate-and-publish-experimental-channel:
+    if: github.ref == 'refs/heads/feature/whitefang-eorzea-gps'
     runs-on: windows-2022
 
     steps:
       - name: Checkout experimental branch
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Install .NET 10
         uses: actions/setup-dotnet@v5
@@ -26,10 +39,15 @@ jobs:
       - name: Download Dalamud
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile dalamud.zip
-          Expand-Archive -Force dalamud.zip "$env:AppData\XIVLauncher\addon\Hooks\dev"
+          $dalamudPackage = Join-Path $env:RUNNER_TEMP 'dalamud.zip'
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile $dalamudPackage
+          "DALAMUD_PACKAGE_SHA256=$((Get-FileHash -Algorithm SHA256 -LiteralPath $dalamudPackage).Hash)" >> $env:GITHUB_ENV
+          Expand-Archive -Force $dalamudPackage "$env:AppData\XIVLauncher\addon\Hooks\dev"
+          $dalamudAssembly = "$env:AppData\XIVLauncher\addon\Hooks\dev\Dalamud.dll"
+          "DALAMUD_ASSEMBLY_SHA256=$((Get-FileHash -Algorithm SHA256 -LiteralPath $dalamudAssembly).Hash)" >> $env:GITHUB_ENV
+          "DALAMUD_ASSEMBLY_VERSION=$((Get-Item -LiteralPath $dalamudAssembly).VersionInfo.FileVersion)" >> $env:GITHUB_ENV
 
-      - name: Restore
+      - name: Restore locked dependencies
         shell: pwsh
         run: |
           dotnet restore MajoSolAetherMap.slnx --locked-mode
@@ -54,52 +72,168 @@ jobs:
           }
 
       - name: Build experimental identity
-        run: dotnet build MajoSolAetherMap.slnx --configuration Release --no-restore -p:WhitefangExperimental=true
+        shell: pwsh
+        run: |
+          dotnet build MajoSolAetherMap.slnx `
+            --configuration Release `
+            --no-restore `
+            -p:WhitefangExperimental=true `
+            -p:ContinuousIntegrationBuild=true `
+            -p:Deterministic=true `
+            -p:SourceRevisionId=$env:GITHUB_SHA
 
-      - name: Validate experimental package and repository
+      - name: Validate build and generate experimental distribution
         shell: pwsh
         run: |
           $manifestPath = './src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang/MajoSolAetherMapWhitefang.json'
-          $zipPath = './src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang/latest.zip'
+          $builtZipPath = './src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang/latest.zip'
+          $builtDllPath = './src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang.dll'
+          $distributionDirectory = './distribution/whitefang'
+          $publishedZipPath = Join-Path $distributionDirectory 'latest.zip'
+          $packageUrl = 'https://raw.githubusercontent.com/majonumo/MajoSolAetherMap/refs/heads/feature/whitefang-eorzea-gps/distribution/whitefang/latest.zip'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+
           ./scripts/Test-ReleasePackage.ps1 `
-            -ZipPath $zipPath `
+            -ZipPath $builtZipPath `
             -ExpectedVersion $manifest.AssemblyVersion `
             -ExpectedInternalName MajoSolAetherMapWhitefang `
             -SourceArtworkPath ./assets/majo-and-sol.png
+
+          Copy-Item -LiteralPath $builtZipPath -Destination $publishedZipPath -Force
+          $builtPackageHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $builtZipPath).Hash
+          $publishedPackageHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $publishedZipPath).Hash
+          if ($builtPackageHash -ne $publishedPackageHash) {
+            throw 'Published package differs from the validated CI package.'
+          }
+
+          $comparisonDirectory = Join-Path $env:RUNNER_TEMP 'whitefang-published-package'
+          Expand-Archive -LiteralPath $publishedZipPath -DestinationPath $comparisonDirectory -Force
+          $builtDllHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $builtDllPath).Hash
+          $publishedDllHash = (Get-FileHash -Algorithm SHA256 -LiteralPath "$comparisonDirectory/MajoSolAetherMapWhitefang.dll").Hash
+          $artworkHash = (Get-FileHash -Algorithm SHA256 -LiteralPath ./assets/majo-and-sol.png).Hash
+          if ($builtDllHash -ne $publishedDllHash) {
+            throw 'Published DLL differs from the DLL produced by the validated CI build.'
+          }
+
           ./scripts/Test-ReleasePackage.ps1 `
-            -ZipPath ./distribution/whitefang/latest.zip `
+            -ZipPath $publishedZipPath `
             -ExpectedVersion $manifest.AssemblyVersion `
             -ExpectedInternalName MajoSolAetherMapWhitefang `
             -SourceArtworkPath ./assets/majo-and-sol.png
-          $repository = Get-Content -LiteralPath ./distribution/whitefang/repo.json -Raw | ConvertFrom-Json
+
+          $checksums = @(
+            "$publishedPackageHash  latest.zip"
+            "$publishedDllHash  MajoSolAetherMapWhitefang.dll"
+            "$artworkHash  assets/majo-and-sol.png"
+          )
+          [System.IO.File]::WriteAllLines(
+            (Join-Path (Resolve-Path $distributionDirectory) 'SHA256SUMS.txt'),
+            $checksums,
+            [System.Text.UTF8Encoding]::new($false))
+
+          $sourceEpoch = [long](git show -s --format=%ct $env:GITHUB_SHA)
+          ./scripts/New-WhitefangRepository.ps1 `
+            -ManifestPath $manifestPath `
+            -PackageUrl $packageUrl `
+            -LastUpdateEpoch $sourceEpoch `
+            -OutputPath (Join-Path $distributionDirectory 'repo.json')
+
+          [System.IO.File]::WriteAllText(
+            (Join-Path (Resolve-Path $distributionDirectory) 'SOURCE_COMMIT.txt'),
+            "$env:GITHUB_SHA`n",
+            [System.Text.UTF8Encoding]::new($false))
+
+          $provenance = [ordered]@{
+            sourceCommit           = $env:GITHUB_SHA
+            sourceRef              = $env:GITHUB_REF
+            dotnetSdk              = (dotnet --version)
+            runnerImage            = 'windows-2022'
+            dalamudPackageSha256   = $env:DALAMUD_PACKAGE_SHA256
+            dalamudAssemblyVersion = $env:DALAMUD_ASSEMBLY_VERSION
+            dalamudAssemblySha256  = $env:DALAMUD_ASSEMBLY_SHA256
+            packageSha256          = $publishedPackageHash
+            pluginDllSha256        = $publishedDllHash
+            artworkSha256          = $artworkHash
+          }
+          $provenance | ConvertTo-Json | Set-Content `
+            -LiteralPath (Join-Path $distributionDirectory 'BUILD_PROVENANCE.json') `
+            -Encoding utf8NoBOM
+
+      - name: Validate generated repository and provenance
+        shell: pwsh
+        run: |
+          $distributionDirectory = './distribution/whitefang'
+          $manifestPath = './src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang/MajoSolAetherMapWhitefang.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $repository = @(Get-Content -LiteralPath "$distributionDirectory/repo.json" -Raw | ConvertFrom-Json)
           if ($repository.Count -ne 1 -or $repository[0].InternalName -ne 'MajoSolAetherMapWhitefang') {
             throw 'Experimental repository identity is invalid.'
           }
           if ([string]$repository[0].AssemblyVersion -ne [string]$manifest.AssemblyVersion) {
             throw 'Experimental repository version does not match the package.'
           }
-          if ($repository[0].DownloadLinkInstall -notlike '*feature/whitefang-eorzea-gps/distribution/whitefang/latest.zip') {
-            throw 'Experimental repository points outside the Whitefang branch.'
+          $expectedUrl = 'https://raw.githubusercontent.com/majonumo/MajoSolAetherMap/refs/heads/feature/whitefang-eorzea-gps/distribution/whitefang/latest.zip'
+          foreach ($linkName in @('DownloadLinkInstall', 'DownloadLinkUpdate', 'DownloadLinkTesting')) {
+            if ($repository[0].$linkName -ne $expectedUrl) {
+              throw "Experimental repository has an invalid $linkName."
+            }
           }
-          $comparisonDirectory = Join-Path $env:RUNNER_TEMP 'whitefang-package'
-          Expand-Archive -LiteralPath ./distribution/whitefang/latest.zip -DestinationPath $comparisonDirectory -Force
-          $builtHash = (Get-FileHash -Algorithm SHA256 -LiteralPath ./src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang.dll).Hash
-          $committedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath "$comparisonDirectory/MajoSolAetherMapWhitefang.dll").Hash
-          if ($builtHash -ne $committedHash) {
-            throw 'Committed experimental package does not match the current source build.'
+
+          $sourceCommit = (Get-Content -LiteralPath "$distributionDirectory/SOURCE_COMMIT.txt" -Raw).Trim()
+          $provenance = Get-Content -LiteralPath "$distributionDirectory/BUILD_PROVENANCE.json" -Raw | ConvertFrom-Json
+          if ($sourceCommit -ne $env:GITHUB_SHA -or $provenance.sourceCommit -ne $env:GITHUB_SHA) {
+            throw 'Experimental package provenance does not match the triggering commit.'
           }
-          $expectedZipHash = ((Get-Content -LiteralPath ./distribution/whitefang/SHA256SUMS.txt |
+
+          $expectedPackageHash = ((Get-Content -LiteralPath "$distributionDirectory/SHA256SUMS.txt" |
             Where-Object { $_ -match ' latest\.zip$' }) -split '\s+')[0]
-          $actualZipHash = (Get-FileHash -Algorithm SHA256 -LiteralPath ./distribution/whitefang/latest.zip).Hash
-          if ($actualZipHash -ne $expectedZipHash) {
-            throw 'Committed experimental package does not match SHA256SUMS.txt.'
+          $actualPackageHash = (Get-FileHash -Algorithm SHA256 -LiteralPath "$distributionDirectory/latest.zip").Hash
+          if ($actualPackageHash -ne $expectedPackageHash -or $actualPackageHash -ne $provenance.packageSha256) {
+            throw 'Experimental package integrity or provenance validation failed.'
           }
+
+          $allowedChanges = @(
+            'distribution/whitefang/latest.zip'
+            'distribution/whitefang/SHA256SUMS.txt'
+            'distribution/whitefang/repo.json'
+            'distribution/whitefang/SOURCE_COMMIT.txt'
+            'distribution/whitefang/BUILD_PROVENANCE.json'
+          )
+          $unexpectedChanges = @(git status --porcelain=v1 | ForEach-Object {
+            $_.Substring(3).Replace('\', '/')
+          } | Where-Object { $_ -notin $allowedChanges })
+          if ($unexpectedChanges.Count -ne 0) {
+            throw "Distribution generation changed protected files: $($unexpectedChanges -join ', ')"
+          }
+          git diff --check
 
       - name: Store validated experimental package
         uses: actions/upload-artifact@v7
         with:
           name: MajoSolAetherMapWhitefang-${{ github.sha }}
-          path: src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang/latest.zip
+          path: |
+            distribution/whitefang/latest.zip
+            distribution/whitefang/SHA256SUMS.txt
+            distribution/whitefang/SOURCE_COMMIT.txt
+            distribution/whitefang/BUILD_PROVENANCE.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish validated distribution to experimental branch
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- `
+            distribution/whitefang/latest.zip `
+            distribution/whitefang/SHA256SUMS.txt `
+            distribution/whitefang/repo.json `
+            distribution/whitefang/SOURCE_COMMIT.txt `
+            distribution/whitefang/BUILD_PROVENANCE.json
+          if (git diff --cached --quiet) {
+            Write-Host 'The validated experimental distribution is already current.'
+            exit 0
+          }
+          $shortSha = $env:GITHUB_SHA.Substring(0, 12)
+          git commit -m "Publish Whitefang package for $shortSha [skip ci]"
+          git push origin HEAD:feature/whitefang-eorzea-gps
