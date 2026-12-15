@@ -4,6 +4,7 @@ obj/
 artifacts/
 TestResults/
 *.zip
+!distribution/whitefang/latest.zip
 *.nupkg
 *.snupkg
 

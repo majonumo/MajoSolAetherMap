@@ -17,6 +17,14 @@
     <AcceptsFeedback>true</AcceptsFeedback>
     <FeedbackMessage>Please include the zone, map and steps to reproduce.</FeedbackMessage>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(WhitefangExperimental)' == 'true'">
+    <Version>0.1.0.0</Version>
+    <AssemblyName>MajoSolAetherMapWhitefang</AssemblyName>
+    <Name>Majo &amp; Sol Aether Map — Whitefang GPS</Name>
+    <Punchline>Experimental independent map and GPS shell for Eorzea.</Punchline>
+    <Description>Experimental Whitefang GPS channel. Includes an independent vector map shell, local positioning, search, layers and safe fallback. Open with /whitefang.</Description>
+    <Tags>aether;map;gps;whitefang;experimental</Tags>
+  </PropertyGroup>
   <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\..\..\assets\majo-and-sol.png')">
     <None Include="..\..\assets\majo-and-sol.png"
           Link="assets\majo-and-sol.png"

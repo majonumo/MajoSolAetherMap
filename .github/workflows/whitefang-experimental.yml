@@ -1,0 +1,105 @@
+name: Whitefang Experimental
+
+on:
+  push:
+    branches: [feature/whitefang-eorzea-gps]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-experimental-channel:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout experimental branch
+        uses: actions/checkout@v5
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: src/MajoSolAetherMap/packages.lock.json
+
+      - name: Download Dalamud
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile dalamud.zip
+          Expand-Archive -Force dalamud.zip "$env:AppData\XIVLauncher\addon\Hooks\dev"
+
+      - name: Restore
+        shell: pwsh
+        run: |
+          dotnet restore MajoSolAetherMap.slnx --locked-mode
+          dotnet restore tests/MajoSolAetherMap.Whitefang.Tests/MajoSolAetherMap.Whitefang.Tests.csproj
+
+      - name: Verify formatting
+        run: dotnet format MajoSolAetherMap.slnx --verify-no-changes --no-restore
+
+      - name: Run Whitefang checks
+        run: dotnet run --project tests/MajoSolAetherMap.Whitefang.Tests/MajoSolAetherMap.Whitefang.Tests.csproj --configuration Release --no-restore
+
+      - name: Isolate experimental build output
+        shell: pwsh
+        run: |
+          $workspace = [System.IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
+          $releaseOutput = [System.IO.Path]::GetFullPath('./src/MajoSolAetherMap/bin/x64/Release')
+          if (-not $releaseOutput.StartsWith($workspace, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Release output resolved outside the checked-out workspace.'
+          }
+          if (Test-Path -LiteralPath $releaseOutput) {
+            Remove-Item -LiteralPath $releaseOutput -Recurse -Force
+          }
+
+      - name: Build experimental identity
+        run: dotnet build MajoSolAetherMap.slnx --configuration Release --no-restore -p:WhitefangExperimental=true
+
+      - name: Validate experimental package and repository
+        shell: pwsh
+        run: |
+          $manifestPath = './src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang/MajoSolAetherMapWhitefang.json'
+          $zipPath = './src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang/latest.zip'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          ./scripts/Test-ReleasePackage.ps1 `
+            -ZipPath $zipPath `
+            -ExpectedVersion $manifest.AssemblyVersion `
+            -ExpectedInternalName MajoSolAetherMapWhitefang `
+            -SourceArtworkPath ./assets/majo-and-sol.png
+          ./scripts/Test-ReleasePackage.ps1 `
+            -ZipPath ./distribution/whitefang/latest.zip `
+            -ExpectedVersion $manifest.AssemblyVersion `
+            -ExpectedInternalName MajoSolAetherMapWhitefang `
+            -SourceArtworkPath ./assets/majo-and-sol.png
+          $repository = Get-Content -LiteralPath ./distribution/whitefang/repo.json -Raw | ConvertFrom-Json
+          if ($repository.Count -ne 1 -or $repository[0].InternalName -ne 'MajoSolAetherMapWhitefang') {
+            throw 'Experimental repository identity is invalid.'
+          }
+          if ([string]$repository[0].AssemblyVersion -ne [string]$manifest.AssemblyVersion) {
+            throw 'Experimental repository version does not match the package.'
+          }
+          if ($repository[0].DownloadLinkInstall -notlike '*feature/whitefang-eorzea-gps/distribution/whitefang/latest.zip') {
+            throw 'Experimental repository points outside the Whitefang branch.'
+          }
+          $comparisonDirectory = Join-Path $env:RUNNER_TEMP 'whitefang-package'
+          Expand-Archive -LiteralPath ./distribution/whitefang/latest.zip -DestinationPath $comparisonDirectory -Force
+          $builtHash = (Get-FileHash -Algorithm SHA256 -LiteralPath ./src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang.dll).Hash
+          $committedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath "$comparisonDirectory/MajoSolAetherMapWhitefang.dll").Hash
+          if ($builtHash -ne $committedHash) {
+            throw 'Committed experimental package does not match the current source build.'
+          }
+          $expectedZipHash = ((Get-Content -LiteralPath ./distribution/whitefang/SHA256SUMS.txt |
+            Where-Object { $_ -match ' latest\.zip$' }) -split '\s+')[0]
+          $actualZipHash = (Get-FileHash -Algorithm SHA256 -LiteralPath ./distribution/whitefang/latest.zip).Hash
+          if ($actualZipHash -ne $expectedZipHash) {
+            throw 'Committed experimental package does not match SHA256SUMS.txt.'
+          }
+
+      - name: Store validated experimental package
+        uses: actions/upload-artifact@v7
+        with:
+          name: MajoSolAetherMapWhitefang-${{ github.sha }}
+          path: src/MajoSolAetherMap/bin/x64/Release/MajoSolAetherMapWhitefang/latest.zip
+          if-no-files-found: error
+          retention-days: 14

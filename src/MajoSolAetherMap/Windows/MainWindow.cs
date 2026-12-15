@@ -30,8 +30,9 @@ public sealed class MainWindow : Window, IDisposable
         ITextureProvider textureProvider,
         Configuration configuration,
         Action openSettings,
-        Action openAbout)
-        : base("Majo & Sol Aether Map##MajoSolAetherMapMainWindow",
+        Action openAbout,
+        string windowIdSuffix = "")
+        : base($"Majo & Sol Aether Map##MajoSolAetherMapMainWindow{windowIdSuffix}",
             ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         this.aetherCurrentService = aetherCurrentService;

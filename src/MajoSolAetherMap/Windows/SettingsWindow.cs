@@ -14,6 +14,8 @@ public sealed class SettingsWindow : Window, IDisposable
     private readonly MapOverlayRenderer mapOverlayRenderer;
     private readonly WhitefangPreferences whitefangPreferences;
     private readonly Func<MapEngineMode, bool> selectMapEngine;
+    private readonly string windowIdSuffix;
+    private readonly bool showClassicOverlaySettings;
     private IDisposable? themeScope;
     private bool whitefangUnavailable;
 
@@ -21,13 +23,17 @@ public sealed class SettingsWindow : Window, IDisposable
         Configuration configuration,
         MapOverlayRenderer mapOverlayRenderer,
         WhitefangPreferences whitefangPreferences,
-        Func<MapEngineMode, bool> selectMapEngine)
-        : base("Settings · Aether Map##MajoSolAetherMapSettings")
+        Func<MapEngineMode, bool> selectMapEngine,
+        string windowIdSuffix = "",
+        bool showClassicOverlaySettings = true)
+        : base($"Settings · Aether Map##MajoSolAetherMapSettings{windowIdSuffix}")
     {
         this.configuration = configuration;
         this.mapOverlayRenderer = mapOverlayRenderer;
         this.whitefangPreferences = whitefangPreferences;
         this.selectMapEngine = selectMapEngine;
+        this.windowIdSuffix = windowIdSuffix;
+        this.showClassicOverlaySettings = showClassicOverlaySettings;
         Size = new Vector2(430, 760);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -43,7 +49,7 @@ public sealed class SettingsWindow : Window, IDisposable
 
     public override void PreDraw()
     {
-        WindowName = $"{T(UiText.Settings)} · Aether Map##MajoSolAetherMapSettings";
+        WindowName = $"{T(UiText.Settings)} · Aether Map##MajoSolAetherMapSettings{windowIdSuffix}";
         themeScope = AetherMapTheme.PushWindowStyle(configuration.WindowBackgroundOpacity);
     }
 
@@ -134,33 +140,35 @@ public sealed class SettingsWindow : Window, IDisposable
         }
         ImGui.Spacing();
 
-        using (Card("OverlaySettings", 220))
+        if (showClassicOverlaySettings)
         {
-            ImGui.TextColored(AetherMapTheme.Gold, T(UiText.MapOverlay));
+            using (Card("OverlaySettings", 220))
+            {
+                ImGui.TextColored(AetherMapTheme.Gold, T(UiText.MapOverlay));
+                ImGui.Spacing();
+                DrawCheckbox(T(UiText.EnableOverlay), configuration.OverlayEnabled, value => configuration.OverlayEnabled = value);
+                DrawCheckbox(T(UiText.ShowPendingCurrents), configuration.ShowPendingCurrents, value => configuration.ShowPendingCurrents = value);
+                DrawCheckbox(T(UiText.ShowObtainedCurrents), configuration.ShowObtainedCurrents, value => configuration.ShowObtainedCurrents = value);
+                DrawCheckbox(T(UiText.ShowQuestNpcs), configuration.ShowQuestNpcs, value => configuration.ShowQuestNpcs = value);
+
+                var markerSize = configuration.MarkerSize;
+                ImGui.SetNextItemWidth(MathF.Min(220f * AetherMapTheme.Scale, ImGui.GetContentRegionAvail().X));
+                if (ImGui.SliderFloat(T(UiText.MarkerSize), ref markerSize, 8f, 40f, "%.0f px"))
+                {
+                    configuration.MarkerSize = markerSize;
+                    configuration.Save();
+                }
+
+                var opacity = configuration.MarkerOpacity * 100f;
+                ImGui.SetNextItemWidth(MathF.Min(220f * AetherMapTheme.Scale, ImGui.GetContentRegionAvail().X));
+                if (ImGui.SliderFloat(T(UiText.MarkerOpacity), ref opacity, 20f, 100f, "%.0f%%"))
+                {
+                    configuration.MarkerOpacity = opacity / 100f;
+                    configuration.Save();
+                }
+            }
             ImGui.Spacing();
-            DrawCheckbox(T(UiText.EnableOverlay), configuration.OverlayEnabled, value => configuration.OverlayEnabled = value);
-            DrawCheckbox(T(UiText.ShowPendingCurrents), configuration.ShowPendingCurrents, value => configuration.ShowPendingCurrents = value);
-            DrawCheckbox(T(UiText.ShowObtainedCurrents), configuration.ShowObtainedCurrents, value => configuration.ShowObtainedCurrents = value);
-            DrawCheckbox(T(UiText.ShowQuestNpcs), configuration.ShowQuestNpcs, value => configuration.ShowQuestNpcs = value);
-
-            var markerSize = configuration.MarkerSize;
-            ImGui.SetNextItemWidth(MathF.Min(220f * AetherMapTheme.Scale, ImGui.GetContentRegionAvail().X));
-            if (ImGui.SliderFloat(T(UiText.MarkerSize), ref markerSize, 8f, 40f, "%.0f px"))
-            {
-                configuration.MarkerSize = markerSize;
-                configuration.Save();
-            }
-
-            var opacity = configuration.MarkerOpacity * 100f;
-            ImGui.SetNextItemWidth(MathF.Min(220f * AetherMapTheme.Scale, ImGui.GetContentRegionAvail().X));
-            if (ImGui.SliderFloat(T(UiText.MarkerOpacity), ref opacity, 20f, 100f, "%.0f%%"))
-            {
-                configuration.MarkerOpacity = opacity / 100f;
-                configuration.Save();
-            }
         }
-
-        ImGui.Spacing();
         using (Card("AdvancedSettings", configuration.DebugMode ? 112 : 72))
         {
             ImGui.TextColored(AetherMapTheme.Gold, T(UiText.Advanced));

@@ -21,7 +21,7 @@ public enum UiText
     DarkTheme, Layers, PointsOfInterest, Labels, MapDetails, NoSelection,
     TerritoryPilot, VectorCoverageUnavailable, PlayerPosition, Aetheryte, Zoom,
     CurrentPosition, DataSourceLocal, ReferenceGrid, ReturnClassic,
-    TestFallback,
+    TestFallback, ExperimentalCommandHelp,
 }
 
 public static class Localization
@@ -116,6 +116,7 @@ public static class Localization
         [UiText.ReferenceGrid] = "Reference grid",
         [UiText.ReturnClassic] = "Return to Classic Map",
         [UiText.TestFallback] = "Test Classic fallback",
+        [UiText.ExperimentalCommandHelp] = "Open or close the experimental Whitefang GPS map.",
     };
 
     private static readonly IReadOnlyDictionary<InterfaceLanguage, IReadOnlyDictionary<UiText, string>> Translations =
@@ -146,7 +147,8 @@ public static class Localization
                 "Seleccioná un marcador para ver sus detalles.", "Territorio piloto",
                 "La cobertura vectorial verificada todavía no está disponible.", "Posición del personaje",
                 "Aetheryte", "Zoom", "Posición actual", "Fuente de datos local", "Cuadrícula de referencia",
-                "Volver al mapa clásico", "Probar regreso al mapa clásico"),
+                "Volver al mapa clásico", "Probar regreso al mapa clásico",
+                "Abre o cierra el mapa experimental Whitefang GPS."),
             [InterfaceLanguage.BrazilianPortuguese] = Create(
                 "Sobre", "AVANÇADO", "Todos os objetivos foram concluídos", "Localização ambígua",
                 "APARÊNCIA", "Automático (cliente do FFXIV)", "Opacidade do fundo dos cartões", "Fechar",
@@ -171,7 +173,8 @@ public static class Localization
                 "Selecione um marcador para ver seus detalhes.", "Território piloto",
                 "A cobertura vetorial verificada ainda não está disponível.", "Posição do personagem",
                 "Aetheryte", "Zoom", "Posição atual", "Fonte de dados local", "Grade de referência",
-                "Voltar ao mapa clássico", "Testar retorno ao mapa clássico"),
+                "Voltar ao mapa clássico", "Testar retorno ao mapa clássico",
+                "Abre ou fecha o mapa experimental Whitefang GPS."),
             [InterfaceLanguage.French] = Create(
                 "À propos", "AVANCÉ", "Tous les objectifs sont terminés", "Emplacement ambigu", "APPARENCE",
                 "Automatique (client FFXIV)", "Opacité du fond des cartes", "Fermer", "TERMINÉS",
@@ -197,7 +200,8 @@ public static class Localization
                 "Sélectionnez un marqueur pour afficher ses détails.", "Territoire pilote",
                 "La couverture vectorielle vérifiée n’est pas encore disponible.", "Position du personnage",
                 "Éthérite", "Zoom", "Position actuelle", "Source de données locale", "Grille de référence",
-                "Revenir à la carte classique", "Tester le retour à la carte classique"),
+                "Revenir à la carte classique", "Tester le retour à la carte classique",
+                "Ouvre ou ferme la carte expérimentale Whitefang GPS."),
             [InterfaceLanguage.German] = Create(
                 "Über", "ERWEITERT", "Alle Ziele sind abgeschlossen", "Mehrdeutiger Ort", "ERSCHEINUNGSBILD",
                 "Automatisch (FFXIV-Client)", "Deckkraft des Kartenhintergrunds", "Schließen", "ABGESCHLOSSEN",
@@ -223,7 +227,7 @@ public static class Localization
                 "Wähle eine Markierung aus, um Details anzuzeigen.", "Pilotgebiet",
                 "Verifizierte Vektorabdeckung ist noch nicht verfügbar.", "Spielerposition", "Ätheryt", "Zoom",
                 "Aktuelle Position", "Lokale Datenquelle", "Referenzraster", "Zur klassischen Karte zurückkehren",
-                "Rückkehr zur klassischen Karte testen"),
+                "Rückkehr zur klassischen Karte testen", "Öffnet oder schließt die experimentelle Whitefang-GPS-Karte."),
             [InterfaceLanguage.Japanese] = Create(
                 "このプラグインについて", "詳細設定", "すべての目標を達成しました", "場所を特定できません", "外観",
                 "自動（FFXIVクライアント）", "カード背景の不透明度", "閉じる", "完了済み", "完了／取得済み",
@@ -245,7 +249,7 @@ public static class Localization
                 "スポット", "ラベル", "マップ詳細", "マーカーを選択すると詳細が表示されます。", "試験対象エリア",
                 "検証済みのベクター地図はまだ利用できません。", "プレイヤー位置", "エーテライト", "ズーム",
                 "現在位置", "ローカルデータソース", "参照グリッド", "クラシックマップに戻る",
-                "クラシックマップへの復帰をテスト"),
+                "クラシックマップへの復帰をテスト", "試験版Whitefang GPSマップを開閉します。"),
         };
 
     public static InterfaceLanguage EffectiveLanguage(Configuration configuration) =>

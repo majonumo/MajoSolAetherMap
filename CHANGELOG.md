@@ -20,6 +20,9 @@ All notable changes to Majo & Sol Aether Map are documented here.
   included.
 - Added dependency-free Whitefang checks for configuration compatibility,
   localization, viewport transforms, vector models, fallback and disposal.
+- Added an isolated `MajoSolAetherMapWhitefang` distribution identity, `/whitefang`
+  command, namespaced windows/configuration, branch-hosted Dalamud repository and
+  read-only validation workflow without changing the stable channel.
 - Kept the classic renderer, saved configuration, dependencies, distribution
   metadata and release automation unchanged.
 

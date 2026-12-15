@@ -1,0 +1,37 @@
+﻿[
+    {
+        "Author":  "Majo \u0026 Sol",
+        "Name":  "Majo \u0026 Sol Aether Map — Whitefang GPS",
+        "InternalName":  "MajoSolAetherMapWhitefang",
+        "AssemblyVersion":  "0.1.0.0",
+        "Description":  "Experimental Whitefang GPS channel. Includes an independent vector map shell, local positioning, search, layers and safe fallback. Open with /whitefang.",
+        "ApplicableVersion":  "any",
+        "RepoUrl":  "https://github.com/majonumo/MajoSolAetherMap",
+        "Tags":  [
+                     "aether",
+                     "map",
+                     "gps",
+                     "whitefang",
+                     "experimental"
+                 ],
+        "CategoryTags":  [
+                             "utility",
+                             "other"
+                         ],
+        "DalamudApiLevel":  15,
+        "LoadRequiredState":  0,
+        "LoadSync":  false,
+        "CanUnloadAsync":  false,
+        "LoadPriority":  0,
+        "Punchline":  "Experimental independent map and GPS shell for Eorzea.",
+        "AcceptsFeedback":  true,
+        "FeedbackMessage":  "Please include the zone, map and steps to reproduce.",
+        "IsHide":  false,
+        "IsTestingExclusive":  false,
+        "DownloadCount":  0,
+        "LastUpdate":  1797318358,
+        "DownloadLinkInstall":  "https://raw.githubusercontent.com/majonumo/MajoSolAetherMap/refs/heads/feature/whitefang-eorzea-gps/distribution/whitefang/latest.zip",
+        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/majonumo/MajoSolAetherMap/refs/heads/feature/whitefang-eorzea-gps/distribution/whitefang/latest.zip",
+        "DownloadLinkTesting":  "https://raw.githubusercontent.com/majonumo/MajoSolAetherMap/refs/heads/feature/whitefang-eorzea-gps/distribution/whitefang/latest.zip"
+    }
+]

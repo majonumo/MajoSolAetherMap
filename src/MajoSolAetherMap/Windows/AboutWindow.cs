@@ -13,12 +13,17 @@ public sealed class AboutWindow : Window, IDisposable
 {
     private readonly Configuration configuration;
     private readonly ISharedImmediateTexture? authorsImage;
+    private readonly string windowIdSuffix;
     private IDisposable? themeScope;
 
-    public AboutWindow(Configuration configuration, ITextureProvider textureProvider)
-        : base("About · Majo & Sol Aether Map##MajoSolAetherMapAbout")
+    public AboutWindow(
+        Configuration configuration,
+        ITextureProvider textureProvider,
+        string windowIdSuffix = "")
+        : base($"About · Majo & Sol Aether Map##MajoSolAetherMapAbout{windowIdSuffix}")
     {
         this.configuration = configuration;
+        this.windowIdSuffix = windowIdSuffix;
         Size = new Vector2(420, 520);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -41,7 +46,7 @@ public sealed class AboutWindow : Window, IDisposable
 
     public override void PreDraw()
     {
-        WindowName = $"{T(UiText.About)} · Majo & Sol Aether Map##MajoSolAetherMapAbout";
+        WindowName = $"{T(UiText.About)} · Majo & Sol Aether Map##MajoSolAetherMapAbout{windowIdSuffix}";
         themeScope = AetherMapTheme.PushWindowStyle(configuration.WindowBackgroundOpacity);
     }
 

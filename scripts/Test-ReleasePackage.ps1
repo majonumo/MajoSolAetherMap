@@ -7,16 +7,18 @@ param(
     [string]$ExpectedVersion,
 
     [Parameter(Mandatory)]
-    [string]$SourceArtworkPath
+    [string]$SourceArtworkPath,
+
+    [string]$ExpectedInternalName = 'MajoSolAetherMap'
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $requiredEntries = @(
-    'MajoSolAetherMap.deps.json',
-    'MajoSolAetherMap.dll',
-    'MajoSolAetherMap.json',
+    "$ExpectedInternalName.deps.json",
+    "$ExpectedInternalName.dll",
+    "$ExpectedInternalName.json",
     'assets/majo-and-sol.png'
 )
 
@@ -33,7 +35,7 @@ try {
         }
     }
 
-    $manifestReader = [System.IO.StreamReader]::new($entries['MajoSolAetherMap.json'].Open())
+    $manifestReader = [System.IO.StreamReader]::new($entries["$ExpectedInternalName.json"].Open())
     try {
         $manifest = $manifestReader.ReadToEnd() | ConvertFrom-Json
     }
@@ -41,7 +43,7 @@ try {
         $manifestReader.Dispose()
     }
 
-    if ($manifest.InternalName -ne 'MajoSolAetherMap') {
+    if ($manifest.InternalName -ne $ExpectedInternalName) {
         throw "Unexpected packaged InternalName: $($manifest.InternalName)"
     }
 
@@ -76,4 +78,4 @@ finally {
     $archive.Dispose()
 }
 
-Write-Host "Validated package $ZipPath for MajoSolAetherMap $ExpectedVersion."
+Write-Host "Validated package $ZipPath for $ExpectedInternalName $ExpectedVersion."

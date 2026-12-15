@@ -12,7 +12,9 @@ namespace MajoSolAetherMap;
 
 public sealed class Plugin : IDalamudPlugin
 {
-    private const string CommandName = "/aethermap";
+    private const string StableCommandName = "/aethermap";
+    private const string ExperimentalCommandName = "/whitefang";
+    private const string ExperimentalInternalName = "MajoSolAetherMapWhitefang";
 
     [PluginService]
     internal static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
@@ -46,7 +48,9 @@ public sealed class Plugin : IDalamudPlugin
     internal static IUnlockState UnlockState { get; private set; } = null!;
 #pragma warning restore Dalamud001
 
-    private readonly WindowSystem windowSystem = new("MajoSolAetherMap");
+    private readonly WindowSystem windowSystem;
+    private readonly string commandName;
+    private readonly bool isExperimental;
     private readonly AetherCurrentService aetherCurrentService;
     private readonly MapOverlayRenderer mapOverlayRenderer;
     private readonly MainWindow mainWindow;
@@ -60,6 +64,14 @@ public sealed class Plugin : IDalamudPlugin
 
     public Plugin()
     {
+        isExperimental = string.Equals(
+            PluginInterface.InternalName,
+            ExperimentalInternalName,
+            StringComparison.Ordinal);
+        commandName = isExperimental ? ExperimentalCommandName : StableCommandName;
+        windowSystem = new WindowSystem(isExperimental ? ExperimentalInternalName : "MajoSolAetherMap");
+        var windowIdSuffix = isExperimental ? "WhitefangExperimental" : string.Empty;
+
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         if (Configuration.Upgrade())
             Configuration.Save();
@@ -77,13 +89,14 @@ public sealed class Plugin : IDalamudPlugin
             aetherCurrentService,
             Configuration,
             Log);
-        aboutWindow = new AboutWindow(Configuration, TextureProvider);
+        aboutWindow = new AboutWindow(Configuration, TextureProvider, windowIdSuffix);
         mainWindow = new MainWindow(
             aetherCurrentService,
             TextureProvider,
             Configuration,
             ToggleSettingsWindow,
-            ToggleAboutWindow);
+            ToggleAboutWindow,
+            windowIdSuffix);
         try
         {
             whitefangController = new WhitefangController(
@@ -106,34 +119,43 @@ public sealed class Plugin : IDalamudPlugin
             Configuration,
             mapOverlayRenderer,
             whitefangPreferences,
-            TrySelectMapEngine);
+            TrySelectMapEngine,
+            windowIdSuffix,
+            !isExperimental);
         windowSystem.AddWindow(mainWindow);
         windowSystem.AddWindow(settingsWindow);
         windowSystem.AddWindow(aboutWindow);
         if (whitefangController is not null)
             windowSystem.AddWindow(whitefangController.Window);
 
-        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
+        CommandManager.AddHandler(commandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Abre o cierra Majo & Sol Aether Map.",
+            HelpMessage = isExperimental
+                ? Localization.Text(Configuration, UiText.ExperimentalCommandHelp)
+                : "Abre o cierra Majo & Sol Aether Map.",
             ShowInHelp = true,
         });
 
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
-        PluginInterface.UiBuilder.Draw += mapOverlayRenderer.Draw;
+        if (!isExperimental)
+            PluginInterface.UiBuilder.Draw += mapOverlayRenderer.Draw;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainWindow;
         PluginInterface.UiBuilder.OpenConfigUi += ToggleSettingsWindow;
 
-        Log.Information("Majo & Sol Aether Map cargado correctamente.");
+        Log.Information(
+            isExperimental
+                ? "Majo & Sol Aether Map Whitefang cargado correctamente."
+                : "Majo & Sol Aether Map cargado correctamente.");
     }
 
     public void Dispose()
     {
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
-        PluginInterface.UiBuilder.Draw -= mapOverlayRenderer.Draw;
+        if (!isExperimental)
+            PluginInterface.UiBuilder.Draw -= mapOverlayRenderer.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainWindow;
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsWindow;
-        CommandManager.RemoveHandler(CommandName);
+        CommandManager.RemoveHandler(commandName);
 
         windowSystem.RemoveAllWindows();
         mainWindow.Dispose();
