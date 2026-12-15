@@ -1,5 +1,27 @@
 # Whitefang — estrategia de pruebas
 
+## HOTFIX 1B.1 · recuperación del dibujo
+
+El propietario recuperó la interfaz al recargar el plugin. El registro local del
+15/12/2026 a las 04:57:38 muestra la excepción del diagnóstico en DrawCore.
+La recarga de las 05:00:49 creó otra instancia. El guard anterior conservaba
+failed en memoria incluso al reabrir. El diagnóstico borraba su propia bandera
+antes de lanzar la excepción. No hay evidencia de que activar Debug Mode por sí
+solo causara el bloqueo.
+
+Prueba manual pendiente con el hotfix:
+
+1. Abrir Whitefang, activar y desactivar Debug Mode sin pulsar el diagnóstico.
+   Comprobar GPS y dibujo en cada cambio.
+2. Con Debug Mode activo pulsar el diagnóstico. Classic debe abrirse y quedar
+   seleccionado. Elegir Whitefang y comprobar que vuelve a dibujar con GPS
+   centrado, capas y tema, sin recargar el plugin. Repetir tres veces.
+3. Cambiar de zona y volver al piloto. Revisar que no sobreviva la selección
+   anterior ni se repita la excepción sin pulsar el botón.
+
+Los tests del guard simulan una excepción transitoria, dos consecutivas, el
+diagnóstico repetido y la liberación. No ejecutan ImGui ni el cliente.
+
 ## Informe manual del propietario sobre 0.1.0.0
 
 PASS en instalación desde GitHub, GPS, conversión, orientación, zoom y desplazamiento,

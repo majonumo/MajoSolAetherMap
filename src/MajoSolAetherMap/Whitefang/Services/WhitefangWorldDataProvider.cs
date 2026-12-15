@@ -17,7 +17,7 @@ public sealed class WhitefangWorldDataProvider
     private const string LabelsLayer = "labels";
     private readonly IDataManager dataManager;
     private readonly IPluginLog log;
-    private readonly Lazy<WhitefangMapDataset> centralShroud;
+    private Lazy<WhitefangMapDataset> centralShroud;
 
     public WhitefangWorldDataProvider(IDataManager dataManager, IPluginLog log)
     {
@@ -25,6 +25,8 @@ public sealed class WhitefangWorldDataProvider
         this.log = log;
         centralShroud = new(BuildCentralShroud);
     }
+
+    public void Invalidate() => centralShroud = new(BuildCentralShroud);
 
     public WhitefangMapDataset GetDataset(uint territoryId, uint mapId)
     {

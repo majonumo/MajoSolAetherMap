@@ -17,6 +17,8 @@ var tests = new (string Name, Action Run)[]
     ("Viewport map/screen transforms round-trip", ViewportRoundTrip),
     ("Viewport zoom preserves cursor anchor", ViewportZoomAnchor),
     ("Runtime guard falls back once", RuntimeGuardFallback),
+    ("Transient Draw failure recovers on next frame", RuntimeGuardRecovery),
+    ("Diagnostic fallback permits repeated reopen", RuntimeGuardDiagnostic),
     ("Disposed runtime guard rejects work", RuntimeGuardDisposal),
     ("Vector model accepts every geometry kind", VectorGeometryKinds),
     ("Pilot pixel origin and axis directions", PilotProjection),
@@ -159,10 +161,39 @@ static void ViewportZoomAnchor()
     Near(before.Y, after.Y);
 }
 
+static void RuntimeGuardRecovery()
+{
+    var failures = 0;
+    var resets = 0;
+    using var guard = new WhitefangRuntimeGuard(_ => failures++, _ => resets++);
+    False(guard.TryExecute(() => throw new InvalidOperationException("Transient")));
+    True(guard.TryExecute(() => { }));
+    Equal(1, resets);
+    Equal(0, failures);
+}
+
+static void RuntimeGuardDiagnostic()
+{
+    var failures = 0;
+    var resets = 0;
+    using var guard = new WhitefangRuntimeGuard(_ => failures++, _ => resets++);
+    for (var i = 1; i <= 3; i++)
+    {
+        False(guard.TryExecute(() => throw new WhitefangFallbackDiagnosticException()));
+        Equal(i, failures);
+        Equal(i, resets);
+        False(guard.IsAvailable);
+        guard.BeginSession();
+        True(guard.TryExecute(() => { }));
+    }
+}
+
 static void RuntimeGuardFallback()
 {
     var failures = 0;
-    using var guard = new WhitefangRuntimeGuard(_ => failures++);
+    using var guard = new WhitefangRuntimeGuard(_ => failures++, _ => { });
+    False(guard.TryExecute(() => throw new InvalidOperationException("First failure.")));
+    Equal(0, failures);
     False(guard.TryExecute(() => throw new InvalidOperationException("Expected test failure.")));
     Equal(1, failures);
     False(guard.TryExecute(() => failures++));
@@ -172,8 +203,9 @@ static void RuntimeGuardFallback()
 static void RuntimeGuardDisposal()
 {
     var executed = false;
-    var guard = new WhitefangRuntimeGuard(_ => { });
+    var guard = new WhitefangRuntimeGuard(_ => { }, _ => { });
     guard.Dispose();
+    guard.BeginSession();
     False(guard.IsAvailable);
     False(guard.TryExecute(() => executed = true));
     False(executed);

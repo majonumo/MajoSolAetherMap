@@ -25,6 +25,7 @@ public sealed class WhitefangController : IDisposable
             savePreferences,
             playerLocationService,
             worldDataProvider,
+            log,
             onFailure);
     }
 

@@ -20,7 +20,7 @@ public sealed class WhitefangMapWindow : Window, IDisposable
     private readonly WhitefangWorldDataProvider worldDataProvider;
     private readonly WhitefangRuntimeGuard runtimeGuard;
     private readonly WhitefangVectorRenderer vectorRenderer = new();
-    private readonly MapViewport viewport = new();
+    private MapViewport viewport = new();
     private readonly HashSet<string> visibleLayers = [];
     private IDisposable? styleScope;
     private WhitefangMapDataset dataset = WhitefangMapDataset.Empty(0, 0, string.Empty);
@@ -30,7 +30,6 @@ public sealed class WhitefangMapWindow : Window, IDisposable
     private double drawMilliseconds;
     private bool details;
     private bool centeredOnce;
-    private bool fallbackDiagnosticRequested;
 
     public WhitefangMapWindow(
         Configuration configuration,
@@ -38,6 +37,7 @@ public sealed class WhitefangMapWindow : Window, IDisposable
         Action savePreferences,
         PlayerLocationService playerLocationService,
         WhitefangWorldDataProvider worldDataProvider,
+        Dalamud.Plugin.Services.IPluginLog log,
         Action<Exception> onFailure)
         : base("Whitefang GPS##MajoSolAetherMapWhitefang",
             ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
@@ -47,7 +47,12 @@ public sealed class WhitefangMapWindow : Window, IDisposable
         this.savePreferences = savePreferences;
         this.playerLocationService = playerLocationService;
         this.worldDataProvider = worldDataProvider;
-        runtimeGuard = new WhitefangRuntimeGuard(onFailure);
+        runtimeGuard = new WhitefangRuntimeGuard(onFailure, exception =>
+        {
+            ResetContext();
+            if (exception is not WhitefangFallbackDiagnosticException)
+                log.Warning(exception, "Whitefang Draw failed. Cartographic context reset.");
+        });
         Size = new Vector2(920f, 680f);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -67,6 +72,20 @@ public sealed class WhitefangMapWindow : Window, IDisposable
     {
         styleScope?.Dispose();
         styleScope = null;
+    }
+
+    public override void OnOpen() => runtimeGuard.BeginSession();
+
+    private void ResetContext()
+    {
+        worldDataProvider.Invalidate();
+        dataset = WhitefangMapDataset.Empty(0, 0, string.Empty);
+        player = PlayerLocationSnapshot.Unavailable;
+        selectedFeature = null;
+        visibleLayers.Clear();
+        viewport = new MapViewport();
+        centeredOnce = false;
+        drawMilliseconds = 0;
     }
 
     public override void Draw() => runtimeGuard.TryExecute(DrawCore);
@@ -113,12 +132,6 @@ public sealed class WhitefangMapWindow : Window, IDisposable
             DrawCanvas(new Vector2(available.X, canvasHeight));
             ImGui.Spacing();
             DrawContextPanel(Vector2.Zero);
-        }
-
-        if (fallbackDiagnosticRequested)
-        {
-            fallbackDiagnosticRequested = false;
-            throw new InvalidOperationException("Whitefang fallback diagnostic requested by the user.");
         }
     }
 
@@ -337,7 +350,7 @@ public sealed class WhitefangMapWindow : Window, IDisposable
                 ImGui.Spacing();
                 ImGui.TextDisabled($"Whitefang · {drawMilliseconds:F3} ms · {ImGui.GetIO().Framerate:F0} FPS");
                 if (ImGui.Button($"{T(UiText.TestFallback)}##WhitefangFallbackTest"))
-                    fallbackDiagnosticRequested = true;
+                    throw new WhitefangFallbackDiagnosticException();
             }
         }
         finally
