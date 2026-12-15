@@ -59,7 +59,7 @@ La inspección del sqpack local confirmó:
 - mapa `4`, id `f1f1/00`, escala `100`, offsets `(0,0)`;
 - un solo MapId en las 943 filas `Level` del territorio;
 - bounds observados en POI `Level`: X `-595.44..514.88`, Y `-41.50..78.12`, Z `-363.44..540.36`;
-- Bentbranch Meadows como aetheryte real (`Aetheryte 3`, `Level 1359242`);
+- Bentbranch Meadows mediante Aetheryte 3 y MapMarker 5/16. La auditoría 1C descartó Level 1359242, ausente del cliente examinado.
 - múltiples territorios de instancia comparten nombre/mapa, por lo que el dataset se limita explícitamente al territorio 148.
 
 Central Shroud es adecuado para validar GPS, transformación y POI por su mapa único y offsets simples. Su relieve y escena no son simples: las filas `Level` no describen caminos u obstáculos, de modo que no se afirma cobertura vectorial. El shell no lee ni exporta texturas, LGB, PCB o modelos.

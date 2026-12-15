@@ -4,6 +4,10 @@ All notable changes to Majo & Sol Aether Map are documented here.
 
 ## [Unreleased]
 
+- Whitefang 0.1.1.0 reads Central Shroud landmarks and labels locally, checks
+  map metadata, and adds floating controls, optional grid and folding details.
+  The owner reported a search failure on 0.1.0.0, deferred to Phase 2.
+
 - Added the Whitefang Eorzea GPS Phase 0 technical audit, architecture, data-source,
   cartography, navigation, performance, testing, roadmap and future Aetherphone
   integration documents.

@@ -27,6 +27,8 @@ public sealed class WhitefangMapWindow : Window, IDisposable
     private PlayerLocationSnapshot player = PlayerLocationSnapshot.Unavailable;
     private MapFeature? selectedFeature;
     private string searchQuery = string.Empty;
+    private double drawMilliseconds;
+    private bool details;
     private bool centeredOnce;
     private bool fallbackDiagnosticRequested;
 
@@ -87,7 +89,9 @@ public sealed class WhitefangMapWindow : Window, IDisposable
         ImGui.Spacing();
 
         var available = ImGui.GetContentRegionAvail();
-        if (available.X >= 760f && ImGui.BeginTable("##WhitefangLayout", 2, ImGuiTableFlags.SizingStretchProp))
+        if (!details)
+            DrawCanvas(available);
+        else if (available.X >= 760f && ImGui.BeginTable("##WhitefangLayout", 2, ImGuiTableFlags.SizingStretchProp))
         {
             try
             {
@@ -145,10 +149,53 @@ public sealed class WhitefangMapWindow : Window, IDisposable
         ImGui.TextColored(Palette.Accent, "WHITEFANG GPS");
         ImGui.SameLine();
         ImGui.TextDisabled($"· {T(UiText.Experimental)}");
+        ImGui.SameLine();
+        if (ImGui.SmallButton("−##ZoomOut"))
+            viewport.ZoomAt(-2, Vector2.Zero, Vector2.Zero, Vector2.Zero);
+        ImGui.SameLine();
+        if (ImGui.SmallButton("+##ZoomIn"))
+            viewport.ZoomAt(2, Vector2.Zero, Vector2.Zero, Vector2.Zero);
+        ImGui.SameLine();
+        if (ImGui.SmallButton($"{T(UiText.Layers)}##WhitefangLayers"))
+            ImGui.OpenPopup("##LayersPopup");
+        if (ImGui.BeginPopup("##LayersPopup"))
+        {
+            try
+            {
+                DrawLayers();
+            }
+            finally
+            {
+                ImGui.EndPopup();
+            }
+        }
+        ImGui.SameLine();
+        if (ImGui.SmallButton($"{T(UiText.MapDetails)}##WhitefangPanel"))
+            details = !details;
+    }
 
+    private void DrawFloatingBar(Vector2 origin, Vector2 size)
+    {
+        var previous = ImGui.GetCursorScreenPos();
+        ImGui.SetCursorScreenPos(origin + new Vector2(8));
+        ImGui.BeginChild("##WhitefangControls", new Vector2(size.X - 16, ImGui.GetFrameHeight() + 12),
+            false, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
+        try
+        {
+            DrawControls();
+        }
+        finally
+        {
+            ImGui.EndChild();
+            ImGui.SetCursorScreenPos(previous);
+        }
+    }
+
+    private void DrawControls()
+    {
         var buttonWidth = 128f;
         var themeWidth = 105f;
-        var searchWidth = MathF.Max(180f, ImGui.GetContentRegionAvail().X - buttonWidth - themeWidth - 24f);
+        var searchWidth = MathF.Max(60f, ImGui.GetContentRegionAvail().X - buttonWidth - themeWidth - 24f);
         ImGui.SetNextItemWidth(searchWidth);
         ImGui.InputTextWithHint("##WhitefangSearch", T(UiText.SearchPlaceholder), ref searchQuery, 128);
         ImGui.SameLine();
@@ -188,8 +235,11 @@ public sealed class WhitefangMapWindow : Window, IDisposable
         drawList.PushClipRect(canvasMinimum, canvasMaximum, true);
         try
         {
-            DrawReferenceGrid(drawList, canvasMinimum, size);
+            if (!dataset.HasVerifiedVectorCoverage || visibleLayers.Contains("grid"))
+                DrawReferenceGrid(drawList, canvasMinimum, size);
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
             vectorRenderer.Draw(drawList, dataset, viewport, canvasMinimum, size, visibleLayers, Palette);
+            drawMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             if (player.IsAvailable)
                 DrawPlayer(drawList, canvasMinimum, size);
             DrawCoverageNotice(drawList, canvasMinimum, size);
@@ -199,6 +249,7 @@ public sealed class WhitefangMapWindow : Window, IDisposable
             drawList.PopClipRect();
         }
 
+        DrawFloatingBar(canvasMinimum, size);
         if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left) &&
             !ImGui.IsMouseDragging(ImGuiMouseButton.Left, 2f))
             SelectMarkerAt(io.MousePos, canvasMinimum, size);
@@ -225,6 +276,8 @@ public sealed class WhitefangMapWindow : Window, IDisposable
         var tip = center + direction * 13f;
         var left = center - direction * 7f + side * 7f;
         var right = center - direction * 7f - side * 7f;
+        drawList.AddCircleFilled(center, 19f, Color(Palette.Panel), 32);
+        drawList.AddCircle(center, 19f, Color(Palette.Accent), 32, 2f);
         drawList.AddTriangleFilled(tip, left, right, Color(Palette.Accent));
         drawList.AddTriangle(tip, left, right, Color(Palette.Text), 1.5f);
     }
@@ -252,23 +305,18 @@ public sealed class WhitefangMapWindow : Window, IDisposable
             ImGui.TextWrapped(string.IsNullOrWhiteSpace(dataset.TerritoryName)
                 ? T(UiText.WaitingForCharacter)
                 : dataset.TerritoryName);
-            ImGui.TextDisabled($"{T(UiText.TerritoryPilot)} · {WhitefangWorldDataProvider.CentralShroudTerritoryId}/{WhitefangWorldDataProvider.CentralShroudMapId}");
+            if (player.IsAvailable)
+            {
+                var prefix = dataset.HasVerifiedVectorCoverage ? T(UiText.TerritoryPilot) : "ID";
+                ImGui.TextDisabled($"{prefix} · {dataset.TerritoryId}/{dataset.MapId}");
+            }
             ImGui.TextDisabled($"{T(UiText.Zoom)} · {viewport.Zoom:0.00}×");
             if (player.IsAvailable)
                 ImGui.TextDisabled($"{T(UiText.CurrentPosition)} · X {player.MapPosition.X:0.0} · Y {player.MapPosition.Y:0.0}");
 
             ImGui.Spacing();
             ImGui.TextColored(Palette.Gold, T(UiText.Layers));
-            foreach (var layer in dataset.Layers)
-            {
-                var visible = visibleLayers.Contains(layer.Id);
-                if (!ImGui.Checkbox($"{T(layer.Label)}##Layer_{layer.Id}", ref visible))
-                    continue;
-                if (visible)
-                    visibleLayers.Add(layer.Id);
-                else
-                    visibleLayers.Remove(layer.Id);
-            }
+            DrawLayers();
 
             DrawSearchResults();
             ImGui.Spacing();
@@ -287,6 +335,7 @@ public sealed class WhitefangMapWindow : Window, IDisposable
             if (configuration.DebugMode)
             {
                 ImGui.Spacing();
+                ImGui.TextDisabled($"Whitefang · {drawMilliseconds:F3} ms · {ImGui.GetIO().Framerate:F0} FPS");
                 if (ImGui.Button($"{T(UiText.TestFallback)}##WhitefangFallbackTest"))
                     fallbackDiagnosticRequested = true;
             }
@@ -294,6 +343,20 @@ public sealed class WhitefangMapWindow : Window, IDisposable
         finally
         {
             ImGui.EndChild();
+        }
+    }
+
+    private void DrawLayers()
+    {
+        foreach (var layer in dataset.Layers)
+        {
+            var visible = visibleLayers.Contains(layer.Id);
+            if (!ImGui.Checkbox($"{T(layer.Label)}##Layer_{layer.Id}", ref visible))
+                continue;
+            if (visible)
+                visibleLayers.Add(layer.Id);
+            else
+                visibleLayers.Remove(layer.Id);
         }
     }
 
@@ -319,6 +382,7 @@ public sealed class WhitefangMapWindow : Window, IDisposable
     private void SelectMarkerAt(Vector2 mousePosition, Vector2 canvasMinimum, Vector2 canvasSize)
     {
         selectedFeature = SearchableFeatures()
+            .Where(feature => visibleLayers.Contains(feature.LayerId))
             .Select(feature => (Feature: feature, Point: (MapPointGeometry)feature.Geometry))
             .Select(candidate => (candidate.Feature,
                 Distance: Vector2.DistanceSquared(
@@ -328,6 +392,8 @@ public sealed class WhitefangMapWindow : Window, IDisposable
             .OrderBy(candidate => candidate.Distance)
             .Select(candidate => candidate.Feature)
             .FirstOrDefault();
+        if (selectedFeature != null)
+            details = true;
     }
 
     private IEnumerable<MapFeature> SearchableFeatures() =>

@@ -61,9 +61,51 @@ Los estilos se identifican por claves semánticas (`road.primary`, `water`, `poi
 - `WhitefangWorldDataProvider`: dataset local Central Shroud con procedencia.
 - Capas reales actuales: POI y etiquetas.
 - Fondo actual: cuadrícula de coordenadas de referencia, no geometría del mundo.
-- POI actual: Bentbranch Meadows obtenido de `Aetheryte`/`Level`.
+- La revisión 1C sustituye la fuente inicial del POI por MapMarker y Aetheryte.
 
-La orientación visual del heading necesita verificación dentro del juego antes de considerarse validada.
+## Fase 1C · cobertura puntual de Central Shroud
+
+El propietario validó el rumbo del shell anterior. La alineación de esta nueva capa
+con el personaje en el juego sigue pendiente. El proveedor exige TerritoryType 148,
+Map 4, f1f1/00, escala 100 y offsets nulos. Obtiene MapMarkerRange del mapa
+(5 en el cliente examinado). El origen central del plano de 2048 se resta a ambos
+ejes antes de aplicar MapUtil.WorldToMap, igual que en el GPS. El eje vertical
+del plano corresponde a Z creciente. No se extrapola esta conversión a otras escalas.
+
+| Capa | Evidencia y tratamiento |
+| --- | --- |
+| Cristal | MapMarker con DataType 3 y DataKey hacia Aetheryte, validando territorio, nombre e IsAetheryte. La posición de planmap.lgb difiere en menos de una unidad por eje del punto proyectado al mundo. |
+| POI | PlaceNameSubtext local. DataType 1 identifica destinos, el icono 60448 distingue simbología de poblado en el piloto. Los puntos son anclas cartográficas, sin inferir huellas o áreas. |
+| Rótulos | Type 1 y textos sin icono ni referencia se usan como etiquetas. Se descartan vacíos. Los rótulos detallados aparecen al acercarse y se suprimen solapamientos. |
+| Cuadrícula | Referencia matemática opcional, predeterminada fuera del piloto. |
+
+La prueba local de adquisición y proyección produjo 31 POI, un cristal y 40 etiquetas.
+El proveedor difiere la lectura hasta el primer acceso y conserva un dataset por
+instancia. Para 72 objetos basta filtrar por zoom y pantalla y reutilizar la lista
+de rectángulos de texto. Un recorrido de control de 10 000 iteraciones sobre la
+lista tardó 32,6 ms sin asignaciones gestionadas en el bucle. No incluye ImGui,
+lectura ni proyección. El indicador de depuración mide sólo la preparación de
+comandos vectoriales en CPU y muestra los FPS de ImGui.
+
+### Fuentes inspeccionadas y límites
+
+Lumina leyó bg.lgb (6668 BG, 199 SharedGroup y 37 CollisionBox), planmap.lgb
+(149 MapRange, cuatro ExitRange y un Aetheryte) y planevent.lgb (seis ClientPath).
+Hay transformaciones 3D y referencias MDL/SGB. Una instancia puede agrupar varios
+objetos. Su pivote y altura Y no delimitan construcciones ni describen la superficie.
+Se confirmó la presencia de level/f1f1.lvb, collision/list.pcb y bgplate/terrain.tera.
+No se decodificaron mallas ni se exportaron recursos. MapRange describe volúmenes
+de escena y ClientPath no acredita caminos públicos. La inspección de Dalamud 15
+y FFXIVClientStructs no verificó un servicio de polígonos clasificados o una
+red de navegación reutilizable. No se accede a memoria nativa.
+
+Quedan sin cobertura terreno, agua, caminos, edificios, vegetación, obstáculos y
+límites. Una opción es levantar trazas manuales propias con controles de posición,
+altura y procedencia, revisar permisos y validar en campo. Para polígonos futuros
+se requiere preservar topología al simplificar y triangular las formas cóncavas.
+Para conjuntos grandes conviene indexar por celdas, preparar niveles de detalle
+fuera del hilo gráfico sobre copias inmutables y cancelar al cambiar de territorio.
+El paquete actual sólo incorpora código. No incorpora datos de escena ni trazas.
 
 ## Fuera de alcance del primer corte
 

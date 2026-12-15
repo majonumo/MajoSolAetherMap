@@ -19,6 +19,8 @@ var tests = new (string Name, Action Run)[]
     ("Runtime guard falls back once", RuntimeGuardFallback),
     ("Disposed runtime guard rejects work", RuntimeGuardDisposal),
     ("Vector model accepts every geometry kind", VectorGeometryKinds),
+    ("Pilot pixel origin and axis directions", PilotProjection),
+    ("Pilot labels, zoom and invalid points", PilotLayers),
 };
 
 var failures = new List<string>();
@@ -196,6 +198,28 @@ static void True(bool value)
 }
 
 static void False(bool value) => True(!value);
+
+static void PilotProjection()
+{
+    Equal(Vector2.Zero, PilotCartography.ToWorld(1024, 1024));
+    Equal(new Vector2(-1, 1), PilotCartography.ToWorld(1023, 1025));
+}
+
+static void PilotLayers()
+{
+    var features = new List<MapFeature>();
+    PilotCartography.Add(features, LandmarkKind.Region, Vector2.One, "A", "1");
+    PilotCartography.Add(features, LandmarkKind.Landmark, Vector2.One, "", "2");
+    PilotCartography.Add(features, LandmarkKind.Landmark, new Vector2(float.NaN), "B", "3");
+    Equal(1, features.Count);
+    Equal("labels", features[0].LayerId);
+    PilotCartography.Add(features, LandmarkKind.Aetheryte, Vector2.One, "C", "4");
+    PilotCartography.Add(features, LandmarkKind.Landmark, Vector2.One, "D", "5");
+    Equal(5, features.Count);
+    Equal("aetheryte", features[1].LayerId);
+    Equal("poi", features[3].LayerId);
+    True(features[2].MinimumZoom < features[4].MinimumZoom);
+}
 
 static void Equal<T>(T expected, T actual)
 {

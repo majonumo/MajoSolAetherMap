@@ -1,5 +1,25 @@
 # Whitefang — estrategia de pruebas
 
+## Informe manual del propietario sobre 0.1.0.0
+
+PASS en instalación desde GitHub, GPS, conversión, orientación, zoom y desplazamiento,
+centrado, transición territorial, interfaz adaptable, temas y capas, y estabilidad.
+FAIL en el buscador, aplazado a Fase 2. Estos resultados corresponden a FFXIV
+y son independientes de los tests automáticos. El texto de piloto usaba constantes.
+
+## Validación pendiente en FFXIV para 0.1.1.0
+
+1. Actualizar sólo Whitefang en Dalamud. Abrir /whitefang y desplegar detalles.
+2. En Bentbranch acercarse al cristal y comparar GPS, marcador, mapa nativo y posición
+   de la base. Anotar diferencia en X/Y. Repetir en dos salidas separadas y comprobar
+   orientación al desplazarse al este y al sur. Los rótulos pueden tener desplazamiento editorial.
+3. Probar rueda, botones, arrastre, centrado, selección, capas y ambos temas en ventana
+   estrecha y amplia. Comprobar que el panel se pliega y que los marcadores ocultos no responden.
+4. Salir del mapa 148/4 y volver. Verificar IDs activos y ausencia de POI residuales.
+5. Comparar FPS, CPU y memoria durante 60 s en la misma escena con ventana cerrada y abierta.
+   Registrar también ms de dibujo vectorial en detalles con Debug Mode. Repetir a zoom máximo.
+6. Comprobar /aethermap, progreso, filtros, bandera, overlay, ajustes y fallback.
+
 ## Regresión automática disponible
 
 ```powershell
@@ -12,7 +32,6 @@ dotnet build .\MajoSolAetherMap.slnx --configuration Release --no-restore
 git diff --check
 ```
 
-El repositorio no contiene proyecto de tests unitarios. La Fase 1 debe agregar tests sin dependencias nuevas, si el SDK actual permite un proyecto estándar, para transformaciones, viewport, culling, clustering y pathfinding.
 
 Fase 1 agregó `tests/MajoSolAetherMap.Whitefang.Tests`, un ejecutable de verificaciones sin paquetes externos y fuera del solution estable. Se ejecuta con:
 

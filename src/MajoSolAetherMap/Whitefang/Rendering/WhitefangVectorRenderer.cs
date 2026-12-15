@@ -8,6 +8,8 @@ namespace MajoSolAetherMap.Whitefang.Rendering;
 
 public sealed class WhitefangVectorRenderer
 {
+    private readonly List<(Vector2 Min, Vector2 Max)> labels = [];
+
     public void Draw(
         ImDrawListPtr drawList,
         WhitefangMapDataset dataset,
@@ -17,6 +19,7 @@ public sealed class WhitefangVectorRenderer
         IReadOnlySet<string> visibleLayers,
         WhitefangPalette palette)
     {
+        labels.Clear();
         foreach (var feature in dataset.Features)
         {
             if (!visibleLayers.Contains(feature.LayerId) ||
@@ -57,7 +60,7 @@ public sealed class WhitefangVectorRenderer
         drawList.AddCircleFilled(screen, radius * 0.32f, Color(feature.Style.StrokeColor), 12);
     }
 
-    private static void DrawLabel(
+    private void DrawLabel(
         ImDrawListPtr drawList,
         MapFeature feature,
         MapLabelGeometry label,
@@ -67,6 +70,13 @@ public sealed class WhitefangVectorRenderer
         WhitefangPalette palette)
     {
         var screen = viewport.MapToScreen(label.Position, canvasMinimum, canvasSize) + new Vector2(10f, -8f);
+        var end = screen + ImGui.CalcTextSize(feature.Label);
+        foreach (var box in labels)
+            if (screen.X < box.Max.X && end.X > box.Min.X && screen.Y < box.Max.Y && end.Y > box.Min.Y)
+                return;
+
+        labels.Add((screen - new Vector2(4), end + new Vector2(4)));
+        drawList.AddRectFilled(screen - new Vector2(3), end + new Vector2(3), Color(palette.Panel), 4f);
         drawList.AddText(screen + Vector2.One, Color(new Vector4(palette.Canvas.X, palette.Canvas.Y, palette.Canvas.Z, 0.9f)), feature.Label);
         drawList.AddText(screen, Color(palette.Text), feature.Label);
     }
