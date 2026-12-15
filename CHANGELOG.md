@@ -13,7 +13,7 @@ All notable changes to Majo & Sol Aether Map are documented here.
   player positioning, search, layers, interactive POI, contextual details,
   light/dark themes and a guarded fallback to Classic Map.
 - Kept the stable configuration schema at v2 and stored opt-in Whitefang engine
-  and theme preferences in the separate `whitefang.experimental.json` file;
+  and theme preferences in the separate `MajoSolAetherMap.whitefang.experimental.json` file;
   Classic remains the default and all new UI is complete in six languages.
 - Confirmed Central Shroud territory 148/map 4 from local Lumina data and exposed
   only its verified Bentbranch Meadows POI; no game assets or inferred paths are

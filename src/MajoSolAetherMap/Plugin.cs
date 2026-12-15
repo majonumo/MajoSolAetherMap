@@ -63,7 +63,7 @@ public sealed class Plugin : IDalamudPlugin
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         if (Configuration.Upgrade())
             Configuration.Save();
-        whitefangPreferencesStore = new WhitefangPreferencesStore(PluginInterface.ConfigDirectory, Log);
+        whitefangPreferencesStore = new WhitefangPreferencesStore(PluginInterface.ConfigFile, Log);
         whitefangPreferences = whitefangPreferencesStore.Load();
         aetherCurrentService = new AetherCurrentService(
             DataManager,

@@ -119,8 +119,10 @@ static void WhitefangPreferencesRejectInvalidEnums()
 
 static void WhitefangPreferencesUseSeparateFile()
 {
-    Equal("whitefang.experimental.json", WhitefangPreferencesStore.FileName);
-    False(WhitefangPreferencesStore.FileName.Equals("MajoSolAetherMap.json", StringComparison.OrdinalIgnoreCase));
+    var stableFile = new FileInfo(Path.Combine("pluginConfigs", "MajoSolAetherMap.json"));
+    var experimentalFile = WhitefangPreferencesStore.GetExperimentalFile(stableFile);
+    Equal("MajoSolAetherMap.whitefang.experimental.json", experimentalFile.Name);
+    False(experimentalFile.FullName.Equals(stableFile.FullName, StringComparison.OrdinalIgnoreCase));
 }
 
 static void LocalizationCatalogsAreComplete()

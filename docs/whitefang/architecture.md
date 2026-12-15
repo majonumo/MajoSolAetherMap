@@ -79,7 +79,7 @@ Los DTO deben ser inmutables y no depender de ImGui:
 3. `SettingsWindow`: selector inmediato sin alterar controles existentes.
 4. `Plugin`: inyección de `IObjectTable`, preferencias experimentales separadas, composición y fallback seguro.
 
-`WhitefangPreferencesStore` usa `whitefang.experimental.json` dentro de `ConfigDirectory`. No llama `GetPluginConfig`/`SavePluginConfig`, por lo que la selección del motor y el tema no cambian el JSON estable compartido. Un archivo ausente, corrupto o con enums inválidos degrada a Classic/dark.
+`WhitefangPreferencesStore` deriva `MajoSolAetherMap.whitefang.experimental.json` desde `PluginInterface.ConfigFile`. No llama `GetPluginConfig`/`SavePluginConfig`, por lo que la selección del motor y el tema no cambian `MajoSolAetherMap.json`. Un archivo ausente, corrupto o con enums inválidos degrada a Classic/dark.
 
 No se propone modificar `AetherCurrentService`, `MapOverlayRenderer`, `/aethermap`, asociaciones, coordenadas corregidas ni contratos de bandera.
 

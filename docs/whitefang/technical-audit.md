@@ -14,7 +14,7 @@ Whitefang es viable como ventana y módulo independientes para posición, zoom, 
 
 La autorización limitada de Fase 1 fue recibida y el shell experimental se integró modificando `Plugin.cs`, `SettingsWindow.cs` y `Localization.cs`; `Configuration.cs` finalmente quedó intacto. Classic continúa como default y Whitefang vive bajo su propio namespace.
 
-La build estable y el Dev Plugin comparten `InternalName = MajoSolAetherMap`. Dalamud deriva `ConfigFile`/`ConfigDirectory` de esa identidad, por lo que también comparten el archivo principal. Para evitar que el experimento migre o reescriba el esquema estable, `Configuration.Version` permanece en 2 y Whitefang usa exclusivamente `whitefang.experimental.json` dentro del directorio de configuración del plugin.
+La build estable y el Dev Plugin comparten `InternalName = MajoSolAetherMap`. Dalamud deriva `ConfigFile` de esa identidad, por lo que ambos apuntan a `pluginConfigs/MajoSolAetherMap.json`. Para evitar que el experimento migre o reescriba el esquema estable, `Configuration.Version` permanece en 2 y Whitefang usa exclusivamente el sibling `pluginConfigs/MajoSolAetherMap.whitefang.experimental.json`.
 
 ## Punto de restauración y aislamiento
 

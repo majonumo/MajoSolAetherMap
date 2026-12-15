@@ -40,7 +40,7 @@ public sealed class WhitefangPreferences
 
 public sealed class WhitefangPreferencesStore
 {
-    public const string FileName = "whitefang.experimental.json";
+    public const string FileSuffix = ".whitefang.experimental.json";
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
@@ -50,10 +50,18 @@ public sealed class WhitefangPreferencesStore
     private readonly FileInfo file;
     private readonly IPluginLog log;
 
-    public WhitefangPreferencesStore(DirectoryInfo pluginConfigDirectory, IPluginLog log)
+    public WhitefangPreferencesStore(FileInfo stableConfigFile, IPluginLog log)
     {
-        file = new FileInfo(Path.Combine(pluginConfigDirectory.FullName, FileName));
+        file = GetExperimentalFile(stableConfigFile);
         this.log = log;
+    }
+
+    public static FileInfo GetExperimentalFile(FileInfo stableConfigFile)
+    {
+        var directory = stableConfigFile.Directory ??
+                        throw new InvalidOperationException("The stable plugin configuration has no parent directory.");
+        var stableName = Path.GetFileNameWithoutExtension(stableConfigFile.Name);
+        return new FileInfo(Path.Combine(directory.FullName, stableName + FileSuffix));
     }
 
     public WhitefangPreferences Load()

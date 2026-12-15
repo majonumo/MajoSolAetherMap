@@ -97,6 +97,6 @@ Registrar idioma, escala UI, resolución, territorio, pasos y log de cualquier f
 
 ## Restauración
 
-Restauración inmediata dentro del juego: seleccionar Classic o deshabilitar el dev plugin y volver a habilitar la instalación estable. La configuración estable v2 se conserva; las preferencias experimentales viven en `whitefang.experimental.json` y la versión estable no las consume.
+Restauración inmediata dentro del juego: seleccionar Classic o deshabilitar el dev plugin y volver a habilitar la instalación estable. La configuración estable v2 se conserva en `MajoSolAetherMap.json`; las preferencias experimentales viven en `MajoSolAetherMap.whitefang.experimental.json` y la versión estable no las consume.
 
 Restauración del código: la referencia `restore/pre-whitefang-2026-12-15` y `main` continúan en `v0.7.6`. Antes de cambiar de rama debe preservarse el trabajo no committeado de Whitefang. No aplicar ni eliminar el stash preexistente `restore/pre-whitefang-2026-12-15-user-worktree`.
