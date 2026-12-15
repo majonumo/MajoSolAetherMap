@@ -1,0 +1,208 @@
+using System.Numerics;
+using System.Text.Json;
+using MajoSolAetherMap;
+using MajoSolAetherMap.Whitefang;
+using MajoSolAetherMap.Whitefang.Engine;
+using MajoSolAetherMap.Whitefang.Models;
+
+var tests = new (string Name, Action Run)[]
+{
+    ("Stable configuration remains version 2", StableConfigurationRemainsVersion2),
+    ("Configuration v2 keeps all stable values", ConfigurationV2Compatibility),
+    ("Whitefang preferences default to Classic", WhitefangPreferencesDefaultToClassic),
+    ("Whitefang preferences round-trip independently", WhitefangPreferencesRoundTrip),
+    ("Whitefang preferences reject invalid enum values", WhitefangPreferencesRejectInvalidEnums),
+    ("Whitefang preferences use a separate file", WhitefangPreferencesUseSeparateFile),
+    ("All six localization catalogs are complete", LocalizationCatalogsAreComplete),
+    ("Viewport map/screen transforms round-trip", ViewportRoundTrip),
+    ("Viewport zoom preserves cursor anchor", ViewportZoomAnchor),
+    ("Runtime guard falls back once", RuntimeGuardFallback),
+    ("Disposed runtime guard rejects work", RuntimeGuardDisposal),
+    ("Vector model accepts every geometry kind", VectorGeometryKinds),
+};
+
+var failures = new List<string>();
+foreach (var test in tests)
+{
+    try
+    {
+        test.Run();
+        Console.WriteLine($"PASS {test.Name}");
+    }
+    catch (Exception exception)
+    {
+        failures.Add($"{test.Name}: {exception.Message}");
+        Console.WriteLine($"FAIL {test.Name}: {exception.Message}");
+    }
+}
+
+if (failures.Count == 0)
+{
+    Console.WriteLine($"PASS {tests.Length}/{tests.Length} Whitefang checks");
+    return 0;
+}
+
+Console.Error.WriteLine($"FAIL {failures.Count}/{tests.Length} Whitefang checks");
+return 1;
+
+static void StableConfigurationRemainsVersion2()
+{
+    var configuration = new Configuration();
+    Equal(2, configuration.Version);
+    var json = JsonSerializer.Serialize(configuration);
+    False(json.Contains("SelectedMapEngine", StringComparison.Ordinal));
+    False(json.Contains("WhitefangTheme", StringComparison.Ordinal));
+}
+
+static void ConfigurationV2Compatibility()
+{
+    const string json = """
+        {
+          "Version": 2,
+          "OverlayEnabled": false,
+          "ShowPendingCurrents": false,
+          "MarkerSize": 23.0,
+          "MarkerOpacity": 0.7,
+          "Language": 5,
+          "FollowClientLanguage": false,
+          "WindowBackgroundOpacity": 0.75,
+          "CardBackgroundOpacity": 0.8,
+          "SelectedTerritoryId": 813
+        }
+        """;
+    var configuration = JsonSerializer.Deserialize<Configuration>(json) ?? throw new InvalidOperationException("Deserialization failed.");
+    False(configuration.Upgrade());
+    Equal(2, configuration.Version);
+    False(configuration.OverlayEnabled);
+    False(configuration.ShowPendingCurrents);
+    Equal(23f, configuration.MarkerSize);
+    Equal(0.7f, configuration.MarkerOpacity);
+    Equal(InterfaceLanguage.Japanese, configuration.Language);
+    False(configuration.FollowClientLanguage);
+    Equal(0.75f, configuration.WindowBackgroundOpacity);
+    Equal(0.8f, configuration.CardBackgroundOpacity);
+    Equal(813u, configuration.SelectedTerritoryId);
+}
+
+static void WhitefangPreferencesDefaultToClassic()
+{
+    var preferences = new WhitefangPreferences();
+    Equal(1, preferences.Version);
+    Equal(MapEngineMode.Classic, preferences.SelectedMapEngine);
+    Equal(WhitefangThemeMode.Dark, preferences.Theme);
+}
+
+static void WhitefangPreferencesRoundTrip()
+{
+    var source = new WhitefangPreferences
+    {
+        SelectedMapEngine = MapEngineMode.Whitefang,
+        Theme = WhitefangThemeMode.Light,
+    };
+    var restored = WhitefangPreferencesStore.Deserialize(WhitefangPreferencesStore.Serialize(source));
+    False(restored.Normalize());
+    Equal(MapEngineMode.Whitefang, restored.SelectedMapEngine);
+    Equal(WhitefangThemeMode.Light, restored.Theme);
+}
+
+static void WhitefangPreferencesRejectInvalidEnums()
+{
+    var preferences = new WhitefangPreferences
+    {
+        SelectedMapEngine = (MapEngineMode)999,
+        Theme = (WhitefangThemeMode)999,
+    };
+    True(preferences.Normalize());
+    Equal(MapEngineMode.Classic, preferences.SelectedMapEngine);
+    Equal(WhitefangThemeMode.Dark, preferences.Theme);
+}
+
+static void WhitefangPreferencesUseSeparateFile()
+{
+    Equal("whitefang.experimental.json", WhitefangPreferencesStore.FileName);
+    False(WhitefangPreferencesStore.FileName.Equals("MajoSolAetherMap.json", StringComparison.OrdinalIgnoreCase));
+}
+
+static void LocalizationCatalogsAreComplete()
+{
+    Equal(6, Localization.SupportedLanguages.Count);
+    foreach (var language in Localization.SupportedLanguages)
+        Equal(0, Localization.MissingKeys(language).Count);
+}
+
+static void ViewportRoundTrip()
+{
+    var viewport = new MapViewport();
+    viewport.CenterOn(new Vector2(19.5f, 23.25f));
+    var minimum = new Vector2(100f, 80f);
+    var size = new Vector2(720f, 520f);
+    var map = new Vector2(12.7f, 31.2f);
+    var restored = viewport.ScreenToMap(viewport.MapToScreen(map, minimum, size), minimum, size);
+    Near(map.X, restored.X);
+    Near(map.Y, restored.Y);
+}
+
+static void ViewportZoomAnchor()
+{
+    var viewport = new MapViewport();
+    var minimum = new Vector2(40f, 30f);
+    var size = new Vector2(800f, 600f);
+    var cursor = new Vector2(270f, 240f);
+    var before = viewport.ScreenToMap(cursor, minimum, size);
+    viewport.ZoomAt(2f, cursor, minimum, size);
+    var after = viewport.ScreenToMap(cursor, minimum, size);
+    Near(before.X, after.X);
+    Near(before.Y, after.Y);
+}
+
+static void RuntimeGuardFallback()
+{
+    var failures = 0;
+    using var guard = new WhitefangRuntimeGuard(_ => failures++);
+    False(guard.TryExecute(() => throw new InvalidOperationException("Expected test failure.")));
+    Equal(1, failures);
+    False(guard.TryExecute(() => failures++));
+    Equal(1, failures);
+}
+
+static void RuntimeGuardDisposal()
+{
+    var executed = false;
+    var guard = new WhitefangRuntimeGuard(_ => { });
+    guard.Dispose();
+    False(guard.IsAvailable);
+    False(guard.TryExecute(() => executed = true));
+    False(executed);
+}
+
+static void VectorGeometryKinds()
+{
+    MapGeometry[] geometries =
+    [
+        new MapPointGeometry(new Vector2(1f, 2f)),
+        new MapPolylineGeometry([Vector2.Zero, Vector2.One]),
+        new MapPolygonGeometry([Vector2.Zero, Vector2.UnitX, Vector2.UnitY]),
+        new MapLabelGeometry(new Vector2(3f, 4f)),
+    ];
+    Equal(4, geometries.Length);
+}
+
+static void True(bool value)
+{
+    if (!value)
+        throw new InvalidOperationException("Expected true.");
+}
+
+static void False(bool value) => True(!value);
+
+static void Equal<T>(T expected, T actual)
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+        throw new InvalidOperationException($"Expected {expected}, got {actual}.");
+}
+
+static void Near(float expected, float actual)
+{
+    if (MathF.Abs(expected - actual) > 0.0001f)
+        throw new InvalidOperationException($"Expected {expected}, got {actual}.");
+}

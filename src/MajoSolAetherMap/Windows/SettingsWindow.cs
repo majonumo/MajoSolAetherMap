@@ -4,6 +4,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
 using MajoSolAetherMap.Services;
+using MajoSolAetherMap.Whitefang;
 
 namespace MajoSolAetherMap.Windows;
 
@@ -11,19 +12,28 @@ public sealed class SettingsWindow : Window, IDisposable
 {
     private readonly Configuration configuration;
     private readonly MapOverlayRenderer mapOverlayRenderer;
+    private readonly WhitefangPreferences whitefangPreferences;
+    private readonly Func<MapEngineMode, bool> selectMapEngine;
     private IDisposable? themeScope;
+    private bool whitefangUnavailable;
 
-    public SettingsWindow(Configuration configuration, MapOverlayRenderer mapOverlayRenderer)
+    public SettingsWindow(
+        Configuration configuration,
+        MapOverlayRenderer mapOverlayRenderer,
+        WhitefangPreferences whitefangPreferences,
+        Func<MapEngineMode, bool> selectMapEngine)
         : base("Settings · Aether Map##MajoSolAetherMapSettings")
     {
         this.configuration = configuration;
         this.mapOverlayRenderer = mapOverlayRenderer;
-        Size = new Vector2(430, 650);
+        this.whitefangPreferences = whitefangPreferences;
+        this.selectMapEngine = selectMapEngine;
+        Size = new Vector2(430, 760);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = new Vector2(360, 500),
-            MaximumSize = new Vector2(640, 900),
+            MaximumSize = new Vector2(640, 1000),
         };
     }
 
@@ -78,6 +88,32 @@ public sealed class SettingsWindow : Window, IDisposable
                 }
                 ImGui.EndCombo();
             }
+        }
+        ImGui.Spacing();
+
+        using (Card("MapEngineSettings", whitefangUnavailable ? 150 : 122))
+        {
+            ImGui.TextColored(AetherMapTheme.Gold, T(UiText.MapEngine));
+            AetherMapTheme.WrappedText(T(UiText.WhitefangDescription), AetherMapTheme.TextSecondary);
+            ImGui.SetNextItemWidth(MathF.Min(280f * AetherMapTheme.Scale, ImGui.GetContentRegionAvail().X));
+            var engineLabel = whitefangPreferences.SelectedMapEngine == MapEngineMode.Whitefang
+                ? $"{T(UiText.WhitefangGps)} · {T(UiText.Experimental)}"
+                : T(UiText.ClassicMap);
+            if (ImGui.BeginCombo("##MapEngine", engineLabel))
+            {
+                if (ImGui.Selectable(T(UiText.ClassicMap), whitefangPreferences.SelectedMapEngine == MapEngineMode.Classic))
+                {
+                    whitefangUnavailable = !selectMapEngine(MapEngineMode.Classic);
+                }
+                if (ImGui.Selectable($"{T(UiText.WhitefangGps)} · {T(UiText.Experimental)}",
+                        whitefangPreferences.SelectedMapEngine == MapEngineMode.Whitefang))
+                {
+                    whitefangUnavailable = !selectMapEngine(MapEngineMode.Whitefang);
+                }
+                ImGui.EndCombo();
+            }
+            if (whitefangUnavailable)
+                ImGui.TextColored(AetherMapTheme.Pending, T(UiText.WhitefangUnavailable));
         }
         ImGui.Spacing();
 

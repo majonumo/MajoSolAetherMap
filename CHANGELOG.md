@@ -2,6 +2,27 @@
 
 All notable changes to Majo & Sol Aether Map are documented here.
 
+## [Unreleased]
+
+- Added the Whitefang Eorzea GPS Phase 0 technical audit, architecture, data-source,
+  cartography, navigation, performance, testing, roadmap and future Aetherphone
+  integration documents.
+- Recorded the stable `v0.7.6` restoration point, experimental-engine isolation
+  boundaries and the human authorization gates required before Phase 1.
+- Added the opt-in Whitefang GPS shell with a standalone vector viewport, local
+  player positioning, search, layers, interactive POI, contextual details,
+  light/dark themes and a guarded fallback to Classic Map.
+- Kept the stable configuration schema at v2 and stored opt-in Whitefang engine
+  and theme preferences in the separate `whitefang.experimental.json` file;
+  Classic remains the default and all new UI is complete in six languages.
+- Confirmed Central Shroud territory 148/map 4 from local Lumina data and exposed
+  only its verified Bentbranch Meadows POI; no game assets or inferred paths are
+  included.
+- Added dependency-free Whitefang checks for configuration compatibility,
+  localization, viewport transforms, vector models, fallback and disposal.
+- Kept the classic renderer, saved configuration, dependencies, distribution
+  metadata and release automation unchanged.
+
 ## [0.7.6.0] - 2026-11-23
 
 - Fixed live progress becoming stale while the plugin remained open by retaining
